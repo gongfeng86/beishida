@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>试题生成器 - 小学&初中数学练习</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header id="app-header">
+    <div class="h-left">
+      <button class="h-btn" id="btn-back" style="display:none" onclick="goBack()">←</button>
+      <h1 id="header-title">试题生成器</h1>
+    </div>
+    <button class="h-btn" onclick="showUnlockInfo()">🔓</button>
+  </header>
+  <div class="toast" id="toast"></div>
+
+  <!-- Screen: Phase / 学段选择 -->
+  <div class="screen active" id="screen-phase">
+    <div class="home-hero">
+      <div class="hero-icon">🧮</div>
+      <div class="hero-title">智能试题生成器</div>
+      <div class="hero-desc">1-9年级数学练习，紧扣教材大纲</div>
+    </div>
+    <div class="home-cards">
+      <div class="home-card" onclick="enterElementary()">
+        <div class="card-icon">🎒</div>
+        <div class="card-info">
+          <div class="card-title">小学数学</div>
+          <div class="card-desc">一年级至六年级 · 人教版</div>
+        </div>
+        <div class="card-arrow">›</div>
+      </div>
+      <div class="home-card" onclick="enterJunior()">
+        <div class="card-icon">📐</div>
+        <div class="card-info">
+          <div class="card-title">初中数学</div>
+          <div class="card-desc">七年级至九年级 · 北师大版</div>
+        </div>
+        <div class="card-arrow">›</div>
+      </div>
+    </div>
+    <div class="social-proof">📄 已打印试卷 <span id="print-count">12,345</span> 份</div>
+  </div>
+
+  <!-- Screen: Grade / 年级选择 -->
+  <div class="screen" id="screen-grade">
+    <div class="section-title" id="grade-section-title">选择年级</div>
+    <div class="grade-grid" id="grade-grid"></div>
+    <div style="height:16px"></div>
+    <button class="btn btn-outline btn-block" onclick="showWrongBook()">📕 错题本（<span id="wrong-count">0</span>）</button>
+  </div>
+
+  <!-- Screen: Daily / 每日一练 -->
+  <div class="screen" id="screen-daily">
+    <div id="daily-content"></div>
+  </div>
+
+  <!-- Screen: Custom / 综合训练设置 -->
+  <div class="screen" id="screen-custom">
+    <div class="section-title">综合训练设置</div>
+    <div class="form-group">
+      <label class="form-label">选择年级</label>
+      <select class="form-select" id="custom-grade"></select>
+    </div>
+    <div class="form-group" id="chapter-group">
+      <label class="form-label">选择章节</label>
+      <div class="tag-group" id="chapter-tags"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">选择题型</label>
+      <div class="tag-group" id="custom-types">
+        <div class="tag active" data-type="choice">📝 选择题</div>
+        <div class="tag active" data-type="fill">✏️ 填空题</div>
+        <div class="tag active" data-type="calc">🧮 计算题</div>
+        <div class="tag active" data-type="app">📋 应用题</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">难度选择</label>
+      <div class="tag-group" id="difficulty-tags">
+        <div class="tag active" data-diff="mix">🎲 混合（默认）</div>
+        <div class="tag" data-diff="1">⭐ 基础</div>
+        <div class="tag" data-diff="2">⭐⭐ 拔高</div>
+        <div class="tag" data-diff="3">⭐⭐⭐ 真题</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">题目数量</label>
+      <div class="slider-wrap">
+        <input type="range" id="custom-count" min="5" max="30" value="10" oninput="document.getElementById('custom-count-val').textContent=this.value">
+        <span class="slider-value" id="custom-count-val">10</span>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" onclick="generateCustom()">🚀 生成试卷</button>
+  </div>
+
+  <!-- Screen: Preview / 试卷预览 -->
+  <div class="screen" id="screen-preview">
+    <div id="print-area">
+      <div class="paper-header">
+        <h2 id="paper-title">数学练习卷</h2>
+        <div class="paper-meta" id="paper-meta"></div>
+        <div class="paper-info">
+          <span>姓名：________</span>
+          <span>得分：____ / <span id="paper-total">0</span></span>
+          <span>用时：____</span>
+        </div>
+      </div>
+      <div id="questions-container"></div>
+    </div>
+    <div id="pay-wall-area"></div>
+    <div class="unlocked-actions" id="unlocked-actions" style="display:none">
+      <div class="btn-group" style="justify-content:center">
+        <button class="btn btn-primary" onclick="generateAnswer()">📋 参考答案</button>
+        <button class="btn btn-orange" onclick="printPaper()">🖨️ 打印</button>
+        <button class="btn btn-green" onclick="downloadPDF()">📄 下载PDF</button>
+      </div>
+      <div class="answer-area" id="answer-area" style="display:none">
+        <div class="paper-header"><h2>参考答案</h2></div>
+        <div id="answer-content"></div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn btn-primary" onclick="submitPaper()">📝 提交批改</button>
+    </div>
+  </div>
+
+  <!-- Screen: Result / 成绩 -->
+  <div class="screen" id="screen-result">
+    <div id="result-content"></div>
+  </div>
+
+  <!-- Screen: Wrong / 错题本 -->
+  <div class="screen" id="screen-wrong">
+    <div class="section-title">错题本</div>
+    <div class="flex gap-10" style="display:flex;gap:10px;margin-bottom:16px">
+      <select class="form-select" id="wrong-filter" style="flex:2" onchange="showWrongBook()">
+        <option value="all">全部年级</option>
+        <option value="1">一年级</option><option value="2">二年级</option><option value="3">三年级</option>
+        <option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option>
+        <option value="7">七年级</option><option value="8">八年级</option><option value="9">九年级</option>
+      </select>
+      <button class="btn btn-outline" onclick="exportWrongJSON()" style="flex:1">📤</button>
+      <button class="btn btn-danger" onclick="clearWrongBook()" style="flex:1">🗑️</button>
+    </div>
+    <div id="wrong-list"></div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-overlay" id="pay-modal">
+    <div class="modal-box">
+      <div class="modal-icon">💳</div>
+      <h2>解锁完整试卷</h2>
+      <div class="modal-price">¥1.00 <small>永久使用</small></div>
+      <div class="qrcode">📱</div>
+      <p>微信扫码支付 1 元</p>
+      <div class="divider">或输入优惠码</div>
+      <div class="coupon-input">
+        <input type="text" id="coupon-input" placeholder="输入优惠码" autocomplete="off">
+        <button onclick="applyCoupon()">验证</button>
+      </div>
+      <p class="coupon-hint">演示码：<strong>TEST2024</strong></p>
+      <button class="btn btn-orange btn-block" onclick="simulatePay()">💰 模拟支付成功</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data-elementary.js"></script>
+<script src="js/data-junior.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
